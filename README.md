@@ -87,14 +87,14 @@ Instead of wasting time performing manual mathematical calculations or depending
 
 <h3>Light Mode</h3>
 <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-    <img src="/Images/screenshot_light_01.png" alt="screenshot light 1" style="width: 48%; height: auto;">
-    <img src="/Images/screenshot_light_02.png" alt="screenshot light 2" style="width: 48%; height: auto;">
+    <img src="/Images/screenshot_light_01.png" alt="screenshot light 1" style="width: 30%; height: auto;">
+    <img src="/Images/screenshot_light_02.png" alt="screenshot light 2" style="width: 30%; height: auto;">
 </div>
 
 <h3>Dark Mode</h3>
 <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-    <img src="/Images/screenshot_dark_01.png" alt="screenshot dark 1" style="width: 48%; height: auto;">
-    <img src="/Images/screenshot_dark_02.png" alt="screenshot dark 2" style="width: 48%; height: auto;">
+    <img src="/Images/screenshot_dark_01.png" alt="screenshot dark 1" style="width: 30%; height: auto;">
+    <img src="/Images/screenshot_dark_02.png" alt="screenshot dark 2" style="width: 30%; height: auto;">
 </div>
 
 ## 📋 Features
