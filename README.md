@@ -4,8 +4,7 @@ desktop-application
 dotnet 
 dotnet-core 
 netcore 
-netframework 
-netframework48 
+net8
 tool 
 tools 
 vbnet 
@@ -14,8 +13,7 @@ windows
 windows-app 
 windows-application 
 windows-applications 
-windows-forms 
-winforms
+wpf
 steam
 videogame
 videogames
@@ -67,7 +65,7 @@ games
 
 ## 👋 Introduction
 
-**Steam ID Converter** is a Windows desktop application that allows you to convert between SteamID32 and SteamID64 identifiers.
+**Steam ID Converter** is an offline Windows application built with VB.NET, WPF and .NET 8. It converts between SteamID32 and SteamID64 in decimal or hexadecimal (`0x`).
 
 > [!NOTE]
 > This tool supports only the account number portion of a Steam ID. It does not identify the Steam ID type or its universe (domain).
@@ -83,18 +81,18 @@ Instead of wasting time performing manual mathematical calculations or depending
 ##### ⚡ The Real Question
 ###### How many different Steam ID formats do you have to guess and test before a game configuration file or a foreign save game finally stops rejecting your account identifier?.
 
-## 🖼️ Screenshots
+## 🖼️ Screenshots from v2.0
 
 <h3>Light Mode</h3>
 <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-    <img src="/Images/screenshot_light_01.png" alt="screenshot light 1" style="width: 30%; height: auto;">
-    <img src="/Images/screenshot_light_02.png" alt="screenshot light 2" style="width: 30%; height: auto;">
+    <img src="/Images/screenshot_light_01.png" alt="Manual input in light mode" width="372">
+    <img src="/Images/screenshot_light_02.png" alt="Tenoke preset with decimal and hexadecimal results in light mode" width="372">
 </div>
 
 <h3>Dark Mode</h3>
 <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-    <img src="/Images/screenshot_dark_01.png" alt="screenshot dark 1" style="width: 30%; height: auto;">
-    <img src="/Images/screenshot_dark_02.png" alt="screenshot dark 2" style="width: 30%; height: auto;">
+    <img src="/Images/screenshot_dark_01.png" alt="Manual input in dark mode" width="372">
+    <img src="/Images/screenshot_dark_02.png" alt="Tenoke preset with decimal and hexadecimal results in dark mode" width="372">
 </div>
 
 ## 📋 Features
@@ -103,12 +101,15 @@ Instead of wasting time performing manual mathematical calculations or depending
  - Can convert a SteamID32 to SteamID64.
  - Can convert a SteamID64 to SteamID32.
  - Supports both decimal and hexadecimal Steam ID representations.
+ - Displays all four representations while you type and copies each value directly to the clipboard.
+ - Supports saved presets and manual input with `None` selected.
+ - Remembers the selected Light or Dark appearance in `user.config`.
 
 ## 🤖 Use cases
 
 Obtaining a SteamID32 or SteamID64 in the correct format can be useful in several scenarios.
 
-For example, it allows you to adapt save files created by another user (a different Steam ID than yours) so they can be used under your own account. It can also be helpful when editing configuration files or tools that require a valid Steam account identifier in the correct format, like configuration files ommonly associated with pirated video game cracks, such as `codex.ini`, `CPY.ini`, `ds.ini`, `REVOLT.ini`, `steam_api.ini`, `steam_emu.ini`, `tenoke.ini` and others, which expects to specify an SteamID32 or SteamID64 in the appropriate format.
+For example, it allows you to adapt save files created by another user (a different Steam ID than yours) so they can be used under your own account. It can also be helpful when editing configuration files or tools that require a valid Steam account identifier in the correct format, like configuration files commonly associated with pirated video game cracks, such as `codex.ini`, `CPY.ini`, `ds.ini`, `REVOLT.ini`, `steam_api.ini`, `steam_emu.ini`, `tenoke.ini` and others, which expect a SteamID32 or SteamID64 in the appropriate format.
 
 ## 📝 Requirements
 
@@ -122,6 +123,17 @@ For example, it allows you to adapt save files created by another user (a differ
    <br> 
    If you downloaded the `.exe` file, run it and follow the installation wizard.
 4. Run the executable file to launch the application.
+
+## Building from source
+
+On Windows, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and open [the WPF solution](<Source/WPF (new)/Steam ID Converter.sln>) in Visual Studio with the **.NET desktop development** workload. You can also run these commands from the repository root in PowerShell.
+
+```powershell
+dotnet build "Source/WPF (new)/Steam ID Converter.sln" -c Release
+dotnet test "Source/WPF (new)/Steam ID Converter.Tests/Steam ID Converter.Tests.vbproj" -c Release --no-build
+```
+
+Only the WPF edition is maintained and built by CI. [Windows Forms](<Source/Windows Forms (legacy)/>) is retained for historical reference.
 
 ## 🔄 Change Log
 

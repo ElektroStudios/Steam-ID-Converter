@@ -1,0 +1,160 @@
+<Window x:Class="SteamIDConverter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Steam ID Converter" Icon="/Steam_icon_logo.ico"
+        Width="372" SizeToContent="Height" ResizeMode="CanMinimize" WindowStyle="None"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13" TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        FocusManager.FocusedElement="{Binding ElementName=InputBox}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="32" ResizeBorderThickness="0"
+                            GlassFrameThickness="0" CornerRadius="0" />
+    </shell:WindowChrome.WindowChrome>
+
+    <StackPanel>
+        <DockPanel Height="32" Background="{DynamicResource TitleBrush}" LastChildFill="True">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Stretch"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource MinimizeButton}" Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                        ToolTip="Minimize" AutomationProperties.Name="Minimize">
+                    <Path Data="M 0,0 L 10,0" StrokeThickness="1"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
+                <Button Style="{StaticResource CloseButton}" Command="{x:Static SystemCommands.CloseWindowCommand}"
+                        ToolTip="Close" AutomationProperties.Name="Close">
+                    <Path Data="M 0,0 L 9,9 M 0,9 L 9,0" StrokeThickness="1"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
+            </StackPanel>
+            <Image Source="/Steam_icon_logo.ico" Width="19" Height="19" Margin="12,0,8,0"
+                   DockPanel.Dock="Left" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                       FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+        </DockPanel>
+
+        <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+            <StackPanel Margin="13,9,13,7" Grid.IsSharedSizeScope="True" TextElement.FontSize="14.5">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Label Content="_Preset" Target="{Binding ElementName=PresetBox}"
+                           Foreground="{DynamicResource MutedBrush}" Padding="0,0,0,3" FontSize="13.5"
+                           VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Appearance" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                    <ComboBox x:Name="PresetBox" Grid.Row="1" Margin="0,0,10,0">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Key}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Key}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource FieldBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6"
+                            MinHeight="36" Padding="2">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="LightMode" Content="Light" GroupName="Appearance"
+                                         Style="{StaticResource ThemeChoice}" Click="ThemeChanged" />
+                            <RadioButton x:Name="DarkMode" Content="Dark" GroupName="Appearance"
+                                         Style="{StaticResource ThemeChoice}" Click="ThemeChanged" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Label Content="_Steam ID" Target="{Binding ElementName=InputBox}"
+                       Foreground="{DynamicResource MutedBrush}" Padding="0,0,0,3" FontSize="13.5" />
+                <TextBox x:Name="InputBox" Style="{StaticResource SteamIdInput}"
+                         AutomationProperties.HelpText="Enter a 32-bit or 64-bit Steam ID in decimal or hexadecimal (0x)." />
+                <TextBlock x:Name="InputHint" Style="{StaticResource Caption}" Margin="0,4,0,8"
+                           AutomationProperties.LiveSetting="Polite" />
+
+                <Border Style="{StaticResource ResultCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource ResultHeading}" Text="SteamID32" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ResultLabel" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="5" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Caption}" Text="Decimal" Margin="0,0,12,0" />
+                            <TextBox x:Name="Decimal32" Grid.Column="1" Style="{StaticResource ResultField}"
+                                     AutomationProperties.Name="SteamID32 decimal" />
+                            <Button Grid.Column="2" Margin="3,0,0,0" Style="{StaticResource CopyButton}"
+                                    Tag="{Binding Text, ElementName=Decimal32}" Click="CopyResult"
+                                    ToolTip="Copy SteamID32 decimal" AutomationProperties.Name="Copy SteamID32 decimal" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Caption}" Text="Hexadecimal" Margin="0,0,12,0" />
+                            <TextBox x:Name="Hex32" Grid.Row="2" Grid.Column="1" Style="{StaticResource ResultField}"
+                                     AutomationProperties.Name="SteamID32 hexadecimal" />
+                            <Button Grid.Row="2" Grid.Column="2" Margin="3,0,0,0" Style="{StaticResource CopyButton}"
+                                    Tag="{Binding Text, ElementName=Hex32}" Click="CopyResult"
+                                    ToolTip="Copy SteamID32 hexadecimal" AutomationProperties.Name="Copy SteamID32 hexadecimal" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ResultCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource ResultHeading}" Text="SteamID64" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ResultLabel" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="5" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Caption}" Text="Decimal" Margin="0,0,12,0" />
+                            <TextBox x:Name="Decimal64" Grid.Column="1" Style="{StaticResource ResultField}"
+                                     AutomationProperties.Name="SteamID64 decimal" />
+                            <Button Grid.Column="2" Margin="3,0,0,0" Style="{StaticResource CopyButton}"
+                                    Tag="{Binding Text, ElementName=Decimal64}" Click="CopyResult"
+                                    ToolTip="Copy SteamID64 decimal" AutomationProperties.Name="Copy SteamID64 decimal" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Caption}" Text="Hexadecimal" Margin="0,0,12,0" />
+                            <TextBox x:Name="Hex64" Grid.Row="2" Grid.Column="1" Style="{StaticResource ResultField}"
+                                     AutomationProperties.Name="SteamID64 hexadecimal" />
+                            <Button Grid.Row="2" Grid.Column="2" Margin="3,0,0,0" Style="{StaticResource CopyButton}"
+                                    Tag="{Binding Text, ElementName=Hex64}" Click="CopyResult"
+                                    ToolTip="Copy SteamID64 hexadecimal" AutomationProperties.Name="Copy SteamID64 hexadecimal" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <DockPanel MinHeight="24" Margin="0,5,0,0">
+                    <Button DockPanel.Dock="Left" Click="OpenRepository" FontSize="13.5"
+                            Foreground="{DynamicResource AccentBrush}" Padding="6,2"
+                            ToolTip="Open the Steam ID Converter GitHub repository" AutomationProperties.Name="GitHub">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="GitHub" VerticalAlignment="Center" />
+                            <Path Data="M 5,2 H 1 V 11 H 10 V 7 M 6,1 H 11 V 6 M 11,1 L 5,7"
+                                  Width="11" Height="11" Margin="5,0,0,0" Stretch="Uniform"
+                                  VerticalAlignment="Center" StrokeThickness="1.25"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="StatusText" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
+                               Margin="8,0,0,0"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>

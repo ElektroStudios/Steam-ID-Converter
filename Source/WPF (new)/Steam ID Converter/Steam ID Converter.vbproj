@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace></RootNamespace>
+    <StartupObject>SteamIDConverter.App</StartupObject>
+    <UseWPF>true</UseWPF>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>Off</OptionInfer>
+    <ApplicationIcon>Steam_icon_logo.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Title>Steam ID Converter</Title>
+    <Company>ElektroStudios</Company>
+    <Description>Utility for converting Steam account identifiers between their 32-bit and 64-bit formats.</Description>
+    <Copyright>Copyright © ElektroStudios 2024-2026</Copyright>
+    <PackageProjectUrl>https://github.com/ElektroStudios/Steam-ID-Converter</PackageProjectUrl>
+    <Version>2.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Steam_icon_logo.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="My Project\Settings.Designer.vb">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+    <None Update="My Project\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.vb</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+</Project>

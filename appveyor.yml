@@ -1,52 +1,39 @@
-﻿# ------------------------------------------
-# CUSTOMIZABLE TEMPLATE REPOSITORY VARIABLES
-# 
-environment:
-  APP_DIR_NAME: "Steam ID Converter"
-  SOLUTION_EXT: "sln"
-# ------------------------------------------
-
-version: CI Build {Build}
-skip_commits:
-  files:
-  - '.github/**/*'
-  - 'Docs/**/*'
-  - 'Documents/**/*'
-  - 'Manual/**/*'
-  - 'Images/**/*'
-  - 'Scripts/**/*'
-  - 'Website/**/*'
-  - '*.md'
-  - '*.zip'
-  - '*.yml'
+﻿version: CI Build {build}
 image: Visual Studio 2026
 configuration: Release
 
-install:
-  - >-
-    choco install chocolatey-dotnetfx.extension --no-progress -y
-  - >-
-    git submodule update --init --recursive
+skip_commits:
+  files:
+    - 'Source/Windows Forms (legacy)/**/*'
+    - '.agents/**/*'
+    - '.claude/**/*'
+    - 'Docs/**/*'
+    - 'Images/**/*'
+    - '*.md'
+    - '*.zip'
+
+environment:
+  WPF_ROOT: 'Source\WPF (new)'
 
 before_build:
-  - dotnet nuget locals all --clear
-  - >-
-    nuget restore "Source\%APP_DIR_NAME%.%SOLUTION_EXT%"
+  - dotnet restore "%WPF_ROOT%\Steam ID Converter.sln"
 
-build:
-  project: Source\%APP_DIR_NAME%.%SOLUTION_EXT%
-  parallel: true
+build_script:
+  - dotnet build "%WPF_ROOT%\Steam ID Converter.sln" -c Release --no-restore
 
 test_script:
-  - dotnet test "Source\%APP_DIR_NAME%.%SOLUTION_EXT%" -c %configuration% --no-build
+  - dotnet test "%WPF_ROOT%\Steam ID Converter.Tests\Steam ID Converter.Tests.vbproj" -c Release --no-build --no-restore --logger "trx;LogFileName=SteamIDConverter.trx" --results-directory TestResults
+  - ps: |
+      [xml]$report = Get-Content -LiteralPath 'TestResults\SteamIDConverter.trx' -Raw
+      if ([int]$report.TestRun.ResultSummary.Counters.executed -lt 1) { throw 'No WPF solution tests executed.' }
 
-after_build:
-  - >-
-    7z a -r "%APPVEYOR_PROJECT_NAME%_Build_%APPVEYOR_BUILD_NUMBER%.zip"
-    -i!"Source\*\bin\*"
-    -x!"Source\Tests\bin\*"
-    -x!"Source\*.Tests\bin\*"
+after_test:
+  - dotnet publish "%WPF_ROOT%\Steam ID Converter\Steam ID Converter.vbproj" -c Release --no-build --no-restore -o publish -p:CopyOutputSymbolsToPublishDirectory=false
+  - ps: |
+      if (!(Test-Path -LiteralPath 'publish\Steam ID Converter.exe')) { throw 'Missing WPF executable.' }
+      $archive = "$($env:APPVEYOR_PROJECT_NAME)_Build_$($env:APPVEYOR_BUILD_NUMBER).zip"
+      Compress-Archive -Path 'publish\*' -DestinationPath $archive
 
 artifacts:
-  - path: "%APPVEYOR_PROJECT_NAME%_Build_%APPVEYOR_BUILD_NUMBER%.zip"
-    name: "%APPVEYOR_PROJECT_NAME%"
+  - path: '%APPVEYOR_PROJECT_NAME%_Build_%APPVEYOR_BUILD_NUMBER%.zip'
+    name: '%APPVEYOR_PROJECT_NAME%'

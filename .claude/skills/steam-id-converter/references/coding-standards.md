@@ -67,7 +67,7 @@ Option Infer Off
 
 ### Formatting and encoding
 
-- Four-space indentation (`.editorconfig`). Preserve existing region structure, spacing and formatting conventions.
+- Use four-space indentation. Preserve existing region structure, spacing and formatting conventions.
 - New `.vb` files: UTF-8 **with BOM**, **CRLF**, unless the repository or neighbouring files specify otherwise. A repository with an intentional UTF-8 without BOM/LF policy retains that policy. Never change an existing file's encoding or line endings as an incidental edit; an explicit encoding-conversion task is the exception.
 
 ## 3. XML documentation format (VB.NET)
@@ -92,61 +92,15 @@ Option Infer Off
 - Escape `&` (`&amp;H8000`), and escape other XML-sensitive characters where required.
 - Document every exception you throw, and invent none: do not guess conditions you did not verify. Explain the real preconditions, behavior and ownership rather than merely repeating the implementation.
 
-## 4. .NET compatibility and interop
+## 4. Project target
 
-### API availability
+- Use the APIs available to the actual `net8.0-windows` target. Both projects use an empty root namespace and explicit VB namespaces. Preserve XAML class names and generated partial types.
+- Preserve WPF dispatcher affinity. Keep operations that require the STA on that thread. Stop timers and release subscriptions when their owner closes. Avoid nested message pumps in selection, layout and validation events.
+- Use WPF resource dictionaries, templates and dependency properties. WinForms designer, GDI painting and native handle recreation conventions belong to the archived application. Review [WPF layout and interaction](wpf-ui.md) before changing controls.
+- Keep generated settings code separate from handwritten initialization. Do not edit generated build intermediates.
+- A build cannot establish rendering quality. Report theme, scaling and interaction checks separately.
 
-- Check every API against **each** real target and package version. A modern runtime having it means nothing for net48.
-- On net48/net481, do not use these unless the project provides them deliberately and compatibly:
-  - `ArgumentNullException.ThrowIfNull`, `Dictionary.TryAdd`, `Convert.ToHexString`, `SHA256.HashData`;
-  - `String.Contains(Char)`, `Enumerable.Chunk`/`DistinctBy`;
-  - Span/Memory overloads.
-- Do not add packages just to get around the target. Where a project bans Span/ReadOnlySpan/Memory/ReadOnlyMemory types outright, follow that stronger rule. Check actual dependencies and language version as well as framework availability.
-
-### Multi-target code
-
-- Share common logic and isolate real differences with the existing `#If NETCOREAPP` / `#If NETFRAMEWORK` pattern, or the actual target symbols used by the repository. Do not invent symbols or introduce unnecessary branches.
-- Check every target and the project includes. Preserve behavior parity wherever the platform contract permits it.
-
-### GDI and P/Invoke
-
-- GDI/GDI+ objects (`Pen`, `Brush`, `Font` you create, `GraphicsPath`, `StringFormat`, `Region`, `Bitmap`, `Graphics`) always go in `Using` blocks for local ownership. For objects intentionally owned by a longer-lived control, cache or component, dispose when replaced or when the owner is disposed. Never dispose borrowed objects (e.g. `PaintEventArgs.Graphics`, shared system pens or brushes, shared resources or a control's inherited Font).
-- Preserve the owner's intent to avoid CA1806 and unused native results, **without changing the real ABI**. Declare a native void function as `Sub`; declare native non-void functions with the actual return type as `Function`. If a return value is genuinely irrelevant, intentionally discard it at the call site in a way compatible with the project's analyzer rules. If a result reports failure, check it instead. Never redeclare a non-void API as `Sub` merely to silence CA1806.
-- Follow the real ABI, pointer width, struct packing, charset, `SetLastError`, calling convention, error semantics and ownership. Match native allocations with the correct release API and verify every acquisition and failure path; avoid assumptions based solely on x64 or x86.
-- Read pointer-sized values through `IntPtr.ToInt64()` when extracting message words or examining the raw signed value. `ToInt32()` throws in 64-bit processes when the value does not fit. Preserve full pointer width; do not treat handles as ordinary integers or lose unsigned bits. See the checked-arithmetic examples below.
-
-## 5. Desktop and WinForms projects (only when applicable)
-
-### Responsiveness and input
-
-- Keep the UI responsive: long I/O or CPU work never runs on the UI thread. Respect control thread affinity, cancellation, disposal, and STA/COM requirements.
-- Prefer native behaviour, such as native editing, keyboard, selection and scrolling, over owner-drawn replacements. Do not lose existing interactions to fix a visual issue.
-- Test focus, keyboard access, DPI scaling and resizing. Never hard-code sizes that only fit the developer's scaling (the owner uses 110%). Also check standard scaling and higher DPI where relevant. Do not claim support for per-monitor DPI merely because system DPI works.
-
-### Dark title bar
-
-- Apply `DwmSetWindowAttribute` (attribute 20 on supported Windows builds, with attribute 19 for older supported Windows 10 builds) in `OnHandleCreated`, never rely on `Load` for initial application. Reapply on handle recreation and handle native failure/unsupported versions appropriately.
-- Enable it only when the effective Windows theme or the app's chosen theme is dark, according to the project's theme policy. When switching to light, clear the dark attribute and refresh the non-client area as necessary. Keep native title-bar state synchronized at runtime; do not force premature handle creation or introduce arbitrary startup delays/cloaking to hide defects.
-
-### Progress bars
-
-- A progress bar does not change colour during an operation. Only at the end: red on errors, yellow on warnings; use the normal/success colour for a clean completion as defined by the project. Preserve existing explicit cancellation and success semantics. Do not use transient per-item severity colours for a running progress bar.
-
-### Theming
-
-- When theming, check light and dark, enabled and disabled, read-only, focus, hover, selection and the designer. Check high contrast when supported.
-- Use one palette, never ad-hoc colours per control. Preserve the original light theme and native behavior unless the task explicitly changes them. Use shared painting/state helpers where their semantics match and dispose GDI resources correctly.
-
-### Designer files
-
-- `*.Designer.vb` and `*.resx` belong to the designer: no runtime logic in `InitializeComponent`.
-- Do not hand-edit them unless the task requires it, and never deliver them when the owner is editing them in Visual Studio. Coordinate any required designer change rather than overwriting work. Keep controls designer-loadable and preserve resource/partial-class registration.
-
-### Visual verification
-
-- A successful build or a static review is not visual verification. Say what the owner must look at, including relevant states, DPI, theme switches and native behavior. Never claim to have seen a Windows UI that was not actually rendered and inspected.
-
-## 6. Scripts and console tools
+## 5. Scripts and console tools
 
 ### Automate repetitive work
 
@@ -163,31 +117,6 @@ Option Infer Off
 - Every newly written interactive console utility pauses at the end. For existing CLI contracts, piped/redirected input, automation, CI and non-interactive use, provide an explicit no-pause mode or omit the pause where it would block the documented workflow. Do not add an unconditional pause to a scriptable production CLI or change its exit-code contract.
 - Human-facing file sizes are shown the way Explorer shows them (`StrFormatByteSizeW` on Windows), never as raw bytes by default. Preserve actual byte counts for machine-readable output, exact thresholds, diagnostics, comparisons or an explicit user request. On another platform, use an appropriate equivalent rather than inventing Win32 support. Verify the actual P/Invoke signature, units and native buffer capacity.
 
-## 7. Pitfalls already paid for
+## 6. Checked arithmetic
 
-These are general VB.NET and Windows pitfalls, not claims about bugs in the current repository. Apply the relevant checks when touching the corresponding code.
-
-### Checked arithmetic in VB throws
-
-- Converting the positive numeric value `&HFF88` with `CShort` overflows (depending on whether it is a constant, this can be diagnosed at compile time). Example: a mouse-wheel delta of -120 encoded in a 16-bit message word. Do not use a checked narrowing conversion to reinterpret unsigned bits as a signed value.
-- `CByte(a.R + b.R)` can overflow. Convert the operands to `Integer` before arithmetic, then ensure the result is in range (e.g. clamp or average as the algorithm requires) before narrowing to `Byte`.
-- To read a signed 16-bit word, mask first:
-
-```vb
-''' <summary>
-''' Reads the low 16 bits as a signed integer without a checked narrowing overflow.
-''' </summary>
-''' <param name="value">The value containing the encoded word.</param>
-''' <returns>The sign-extended value of the low word.</returns>
-Private Shared Function SignedWord(value As Long) As Integer
-    Dim word As Integer = CInt(value And &HFFFFL)
-    Return If(word > &H7FFF, word - &H10000, word)
-End Function
-```
-
-- Test positive, zero, negative and boundary words (`&H7FFF`, `&H8000`, `&HFFFF`), and both x86/x64 where relevant. For a high word, shift before masking; do not truncate the original pointer value.
-
-### Silent crashes
-
-- An exception thrown inside `IMessageFilter.PreFilterMessage` or a window procedure can close the app with no dialog, depending on the host and exception handling. In a test it may show up as "expected X, actual default", because the work after it never ran.
-- Look for an exception before blaming anything else. Inspect debugger first-chance exceptions, actual message handling and test runner logs. Do not silently catch exceptions to mask the symptom; preserve valid error reporting, the native callback contract and cleanup.
+VB narrowing conversions can throw. Validate unsigned ranges before subtraction or conversion. Widen byte operands before arithmetic and check the result before narrowing. Keep SteamID64 calculations in exact unsigned integers.

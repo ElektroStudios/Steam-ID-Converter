@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBrush" Color="#111B26" />
+    <SolidColorBrush x:Key="TitleBrush" Color="#162331" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#1A2939" />
+    <SolidColorBrush x:Key="FieldBrush" Color="#344960" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#3A4F63" />
+    <SolidColorBrush x:Key="FieldBorderBrush" Color="#8B9EB5" />
+    <SolidColorBrush x:Key="TextBrush" Color="#EDF5FC" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#A9BDCF" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#8DDAF3" />
+    <SolidColorBrush x:Key="SelectedBrush" Color="#244658" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#253D50" />
+    <SolidColorBrush x:Key="PressedBrush" Color="#365467" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FFB5B8" />
+    <SolidColorBrush x:Key="DisabledIdBrush" Color="#293A4D" />
+    <SolidColorBrush x:Key="InputHoverBrush" Color="#3B526D" />
+    <SolidColorBrush x:Key="MinimizeHoverBrush" Color="#253D50" />
+</ResourceDictionary>
