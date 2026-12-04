@@ -152,6 +152,11 @@ This work is distributed for educational purposes and without any profit motive.
 
 ------------------
 
+## 🏆 Credits
+
+ - [Valve Developer Community — SteamID](https://developer.valvesoftware.com/wiki/SteamID) — reference for the Steam account identifier format.
+ - [Valve Corporation](https://www.valvesoftware.com/) — Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries. This project is not affiliated with or endorsed by Valve.
+
 ## ⚠️ Disclaimer
 
 This software and its associated repository are provided strictly on an "as is" basis, without warranties of any kind, whether express or implied. This includes, but is not limited to, any implied warranties of merchantability, reliability, or fitness for a particular purpose.
