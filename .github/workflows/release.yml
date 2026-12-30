@@ -43,7 +43,7 @@ jobs:
         working-directory: 'Source/WPF (new)'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
@@ -153,7 +153,7 @@ jobs:
         uses: ElektroStudios/Reusable-Workflows/.github/actions/collect-release-dependencies@main
 
       - name: Upload application binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           # Intermediate artifact consumed by the reusable release workflow.
           name: application
@@ -170,7 +170,10 @@ jobs:
       attestations: write
       id-token: write
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
+    secrets:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
     with:
+      require-virustotal: true
       expected-version: ${{ needs.preflight.outputs.version }}
       # Private repositories require GitHub Enterprise Cloud for attestations.
       attest-artifacts: ${{ github.event.repository.private == false }}
