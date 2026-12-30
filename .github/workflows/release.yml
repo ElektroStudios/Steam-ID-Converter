@@ -1,0 +1,145 @@
+# Build and test the maintained WPF application and prepare its Inno Setup distribution.
+# Releases are never published automatically; draft mode requires manual publication.
+name: Publish Release
+
+on:
+  # Expose the Run workflow button in the GitHub Actions interface.
+  workflow_dispatch:
+    inputs:
+      # build-only: generate downloadable files without creating a tag or release.
+      # draft: create a draft release for manual review and publication.
+      mode:
+        description: Publication mode
+        type: choice
+        required: true
+        default: build-only
+        options:
+          - build-only
+          - draft
+
+# Default to read-only access.
+permissions:
+  contents: read
+
+jobs:
+  # Build only the maintained WPF edition. The legacy WinForms tree is not distributed.
+  build:
+    runs-on: windows-2025-vs2026
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: 'Source/WPF (new)'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          # Match the maintained application's target framework and existing GitHub CI.
+          dotnet-version: '8.0.x'
+
+      - name: Restore and build WPF solution
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $solution = 'Steam ID Converter.sln'
+
+          # Follow the existing AppVeyor restore and build procedure.
+          & dotnet restore $solution
+          if ($LASTEXITCODE -ne 0) {
+              throw "NuGet restore failed: $LASTEXITCODE"
+          }
+
+          & dotnet build $solution -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) {
+              throw "Build failed: $LASTEXITCODE"
+          }
+
+      - name: Run WPF unit tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testProject = 'Steam ID Converter.Tests/Steam ID Converter.Tests.vbproj'
+          $results = Join-Path $env:RUNNER_TEMP 'steam-id-converter-test-results'
+
+          # Run the existing MSTest suite and require actual test execution.
+          & dotnet test $testProject -c Release --no-build --no-restore --logger 'trx;LogFileName=SteamIDConverter.trx' --results-directory $results
+          if ($LASTEXITCODE -ne 0) {
+              throw "Unit tests failed: $LASTEXITCODE"
+          }
+
+          [xml]$report = Get-Content -LiteralPath (Join-Path $results 'SteamIDConverter.trx') -Raw
+          if ([int]$report.TestRun.ResultSummary.Counters.executed -lt 1) {
+              throw 'No WPF solution tests executed.'
+          }
+
+      - name: Publish application
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $project = 'Steam ID Converter/Steam ID Converter.vbproj'
+          $target = Join-Path $env:RUNNER_TEMP 'application'
+
+          # Publish only the already tested WPF project, as in AppVeyor.
+          # Preserve framework-dependent deployment and exclude debug symbols.
+          & dotnet publish $project -c Release --no-build --no-restore -o $target -p:CopyOutputSymbolsToPublishDirectory=false
+          if ($LASTEXITCODE -ne 0) {
+              throw "Publish failed: $LASTEXITCODE"
+          }
+
+          # Verify the application host, managed assembly and runtime metadata.
+          foreach ($name in @('Steam ID Converter.exe', 'Steam ID Converter.dll', 'Steam ID Converter.deps.json', 'Steam ID Converter.runtimeconfig.json')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $target $name) -PathType Leaf)) {
+                  throw "Required distribution file missing: $name"
+              }
+          }
+
+          # Do not distribute local settings or the test project.
+          $unexpected = @(Get-ChildItem -LiteralPath $target -File -Recurse -Force |
+              Where-Object { $_.Name -ieq 'user.config' -or $_.Name -like 'Steam ID Converter.Tests.*' })
+          if ($unexpected.Count -ne 0) {
+              throw "Unexpected files in the application publish directory: $($unexpected.FullName -join ', ')"
+          }
+
+      - name: Upload application binaries
+        uses: actions/upload-artifact@v4
+        with:
+          # Intermediate artifact consumed by the reusable release workflow.
+          name: application
+          path: ${{ runner.temp }}/application/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  # Package the tested application and optionally create a draft release.
+  release:
+    needs: build
+    permissions:
+      contents: write
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
+    with:
+      # Exact repository-relative name of the original Inno Setup source archive.
+      installer-archive: '# Inno Setup Source-Code.zip'
+
+      # Repository-relative path to the version-specific release notes.
+      changelog-path: 'Docs/CHANGELOG.md'
+
+      # Read the version from the managed application assembly, not the native app host.
+      # The SDK generates its FileVersion from the application project's Version property.
+      executable: 'Steam ID Converter.dll'
+
+      # Exclude PDB symbols and assembly XML documentation from both packages.
+      # Preserve runtime configuration, JSON metadata and required dependencies.
+      remove-dotnet-development-files: true
+
+      # Product name and filename templates for the two public release assets.
+      asset-prefix: 'Steam ID Converter'
+      installer-name-format: '{prefix} v{version} SETUP.exe'
+      archive-name-format: '{prefix} v{version} PORTABLE.zip'
+
+      # Name of the intermediate artifact containing the published WPF application.
+      artifact-name: application
+
+      # Both modes always generate the installer and application ZIP.
+      mode: ${{ inputs.mode }}
