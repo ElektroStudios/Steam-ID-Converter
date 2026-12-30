@@ -143,7 +143,7 @@ jobs:
           if seen != {'UseDarkTheme', 'Presets'} or not root.findall('Presets/string'):
               raise ValueError('Expected theme and preset defaults.')
           ET.indent(root, space='  ')
-          ET.ElementTree(root).write(target, encoding='utf-8-sig', xml_declaration=True)
+          ET.ElementTree(root).write(target, encoding='utf-8', xml_declaration=True)
           # Fail before packaging if the distributed settings cannot be read back.
           actual = ET.parse(target).getroot()
           if ET.tostring(actual) != ET.tostring(root):
