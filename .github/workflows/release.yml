@@ -36,11 +36,46 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
 
-      - name: Set up .NET
+      - name: Resolve .NET SDK requirements from projects
+        id: frameworks
+        shell: pwsh
+        env:
+          DOTNET_NOLOGO: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $projects = @(
+              'Steam ID Converter/Steam ID Converter.vbproj',
+              'Steam ID Converter.Tests/Steam ID Converter.Tests.vbproj'
+          )
+          $versions = @()
+          foreach ($project in $projects) {
+              $properties = (& dotnet msbuild $project -nologo -p:Configuration=Release -getProperty:TargetFramework,TargetFrameworks | Out-String)
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Cannot evaluate project frameworks: $project"
+              }
+              $values = ($properties | ConvertFrom-Json).Properties
+              $frameworks = @($values.TargetFramework, ($values.TargetFrameworks -split ';')) | ForEach-Object { $_ } | Where-Object { $_ }
+              if (-not $frameworks) {
+                  throw "No target framework found in $project"
+              }
+              foreach ($framework in $frameworks) {
+                  # Install matching modern .NET SDKs side by side for their runtimes.
+                  # Classic .NET Framework is supplied by the Visual Studio runner.
+                  if ($framework -match '^net(\d+)\.(\d+)(?:-|$)') {
+                      $versions += "$($Matches[1]).$($Matches[2]).x"
+                  }
+              }
+          }
+          $versions = @($versions | Sort-Object -Unique)
+          'versions<<SDK_VERSIONS' | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          $versions | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          'SDK_VERSIONS' | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Install project runtime SDKs
+        if: steps.frameworks.outputs.versions != ''
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
-          # Match the maintained application's target framework and existing GitHub CI.
-          dotnet-version: '8.0.x'
+          dotnet-version: ${{ steps.frameworks.outputs.versions }}
 
       - name: Restore and build WPF solution
         run: |
