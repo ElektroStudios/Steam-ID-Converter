@@ -95,60 +95,12 @@ jobs:
               }
           }
 
-          # Do not distribute the test project.
+          # Do not distribute local settings or the test project.
           $unexpected = @(Get-ChildItem -LiteralPath $target -File -Recurse -Force |
-              Where-Object { $_.Name -like 'Steam ID Converter.Tests.*' })
+              Where-Object { $_.Name -ieq 'user.config' -or $_.Name -like 'Steam ID Converter.Tests.*' })
           if ($unexpected.Count -ne 0) {
               throw "Unexpected files in the application publish directory: $($unexpected.FullName -join ', ')"
           }
-
-      - name: Stage default user configuration
-        shell: python
-        run: |
-          import os
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          # Derive the distributable configuration from the maintained project's
-          # actual defaults, using the format written by FlexibleSettingsProvider.
-          source = Path('Steam ID Converter/My Project/Settings.settings')
-          target = Path(os.environ['RUNNER_TEMP']) / 'application' / 'user.config'
-          namespace = {'vs': 'http://schemas.microsoft.com/VisualStudio/2004/01/settings'}
-          settings = ET.parse(source).getroot().findall('vs:Settings/vs:Setting', namespace)
-          root = ET.Element('settings')
-          seen = set()
-          for setting in settings:
-              name = setting.attrib['Name']
-              if setting.attrib['Scope'] != 'User' or name in seen:
-                  raise ValueError(f'Unexpected setting: {name}')
-              seen.add(name)
-              values = setting.findall("vs:Value[@Profile='(Default)']", namespace)
-              if len(values) != 1 or values[0].text is None:
-                  raise ValueError(f'Missing default value: {name}')
-              value = values[0].text
-              node = ET.SubElement(root, name)
-              kind = setting.attrib['Type']
-              if kind == 'System.Boolean':
-                  if value not in ('True', 'False'):
-                      raise ValueError(f'Invalid Boolean default: {name}')
-                  node.text = value
-              elif kind == 'System.Collections.Specialized.StringCollection':
-                  collection = ET.fromstring(value)
-                  if collection.tag != 'ArrayOfString' or any(child.tag != 'string' for child in collection):
-                      raise ValueError(f'Invalid StringCollection default: {name}')
-                  for child in collection:
-                      ET.SubElement(node, 'string').text = child.text
-              else:
-                  raise ValueError(f'Unsupported setting type: {kind}')
-          if seen != {'UseDarkTheme', 'Presets'} or not root.findall('Presets/string'):
-              raise ValueError('Expected theme and preset defaults.')
-          ET.indent(root, space='  ')
-          ET.ElementTree(root).write(target, encoding='utf-8', xml_declaration=True)
-          # Fail before packaging if the distributed settings cannot be read back.
-          actual = ET.parse(target).getroot()
-          if ET.tostring(actual) != ET.tostring(root):
-              raise ValueError('Default user.config verification failed.')
-          print(f'Staged {target.name} with {len(actual.findall("Presets/string"))} default presets.')
 
       - name: Upload application binaries
         uses: actions/upload-artifact@v4
