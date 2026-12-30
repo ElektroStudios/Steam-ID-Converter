@@ -22,8 +22,20 @@ permissions:
   contents: read
 
 jobs:
+  # Fail fast before starting the application build.
+  preflight:
+    permissions:
+      contents: read
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/release-preflight.yml@main
+    with:
+      installer-archive: '# Inno Setup Source-Code.zip'
+      changelog-path: 'Docs/CHANGELOG.md'
+      executable: 'Steam ID Converter.dll'
+      mode: ${{ inputs.mode }}
+
   # Build only the maintained WPF edition. The legacy WinForms tree is not distributed.
   build:
+    needs: preflight
     runs-on: windows-2025-vs2026
     defaults:
       run:
@@ -137,6 +149,9 @@ jobs:
               throw "Unexpected files in the application publish directory: $($unexpected.FullName -join ', ')"
           }
 
+      - name: Collect resolved dependency metadata
+        uses: ElektroStudios/Reusable-Workflows/.github/actions/collect-release-dependencies@main
+
       - name: Upload application binaries
         uses: actions/upload-artifact@v4
         with:
@@ -149,11 +164,16 @@ jobs:
 
   # Package the tested application and optionally create a draft release.
   release:
-    needs: build
+    needs: [preflight, build]
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
     with:
+      expected-version: ${{ needs.preflight.outputs.version }}
+      # Private repositories require GitHub Enterprise Cloud for attestations.
+      attest-artifacts: ${{ github.event.repository.private == false }}
       # Exact repository-relative name of the original Inno Setup source archive.
       installer-archive: '# Inno Setup Source-Code.zip'
 
